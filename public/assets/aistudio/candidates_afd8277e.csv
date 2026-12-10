@@ -1,0 +1,4 @@
+constituency,name,party,education,criminal_cases,assets_inr,past_work,promises,source_url
+Demo Nagar,Candidate A (fictional),Party X,Graduate,0 pending,4500000,Ward councillor 5 years,Piped water; road repair,https://example.com/a
+Demo Nagar,Candidate B (fictional),Party Y,Class 12,2 pending (no conviction),32000000,Former MLA,Jobs; new college,https://example.com/b
+Demo Nagar,Candidate C (fictional),Independent,Postgraduate,0 pending,1200000,School teacher,Better schools; health centre,https://example.com/c

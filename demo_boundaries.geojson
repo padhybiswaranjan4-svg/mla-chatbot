@@ -1,0 +1,23 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "AC_NAME": "Demo Nagar"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [77.18, 28.58],
+            [77.26, 28.58],
+            [77.26, 28.66],
+            [77.18, 28.66],
+            [77.18, 28.58]
+          ]
+        ]
+      }
+    }
+  ]
+}

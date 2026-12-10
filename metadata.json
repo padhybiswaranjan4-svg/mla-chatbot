@@ -1,0 +1,6 @@
+{
+  "name": "Know Your Candidates",
+  "description": "Compare MLA candidates in India by constituency with sourced candidate cards and an AI voter information chat.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

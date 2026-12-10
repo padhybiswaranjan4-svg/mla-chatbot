@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Know Your Candidates</title>
+<style>
+:root{color-scheme:light}
+body{font:16px/1.5 system-ui,sans-serif;max-width:720px;margin:0 auto;padding:20px;background:#f7f9fc;color:#1d2939}
+h1{margin:0 0 4px;color:#173b6c}
+button,select,input{font:inherit;padding:10px 14px;border:1px solid #c5d0df;border-radius:8px;background:#fff;color:inherit}
+button{background:#1f5fbf;border-color:#1f5fbf;color:#fff;cursor:pointer}button:disabled{opacity:.5}
+.candidate{background:#fff;border:1px solid #dde4ee;border-radius:10px;padding:12px 16px;margin:12px 0;overflow-wrap:anywhere}
+.candidate h2{font-size:1.1rem;margin:0}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 16px;margin:8px 0 0}dt{color:#5b6b82}dd{margin:0}
+#log p{white-space:pre-wrap;padding:10px 14px;border-radius:10px;background:#fff;border:1px solid #dde4ee}#log p.me{background:#e5efff}
+#f{display:flex;gap:8px}#q{flex:1;min-width:0}
+</style></head><body>
+<h1>Know Your Candidates</h1>
+<p>Your location is used only to find your constituency. Check it against your voter ID.</p>
+<button id="loc">Use my location</button> or <select id="ac"><option value="">Choose constituency</option></select>
+<div id="table"></div>
+<div id="log"></div>
+<form id="f"><input id="q" maxlength="1000" aria-label="Your question" placeholder="What matters to you? e.g. water, schools, no criminal cases"><button>Send</button></form>
+<script>
+const $=id=>document.getElementById(id), history=[];
+let version=0; // changes when the constituency changes
+const cols=['name','party','education','criminal_cases','assets_inr','past_work','promises','source_url'];
+const get=u=>fetch(u).then(r=>r.json());
+function say(text,cls){const p=document.createElement('p');p.textContent=text;p.className=cls||'';$('log').append(p)}
+async function show(name){
+  const v=++version;
+  history.length=0;$('log').textContent='';$('table').textContent='';
+  if(!name)return;
+  const rows=await get('/api/candidates?constituency='+encodeURIComponent(name));
+  if(v!==version)return;
+  if(!rows.length)return say('No candidate data for '+name+' yet.');
+  const el=(tag,text)=>{const e=document.createElement(tag);e.textContent=text;return e};
+  rows.forEach(r=>{
+    const card=el('div',''),list=el('dl','');card.className='candidate';
+    cols.slice(1).forEach(c=>{
+      const dd=el('dd',r[c]||'Not available');
+      if(c==='source_url'&&/^https?:\/\//.test(r[c])){const link=el('a',r[c]);link.href=r[c];link.target='_blank';link.rel='noopener';dd.replaceChildren(link)}
+      list.append(el('dt',c==='assets_inr'?'Assets (₹)':c==='source_url'?'Source':c.replaceAll('_',' ').replace(/^./,x=>x.toUpperCase())),dd);
+    });
+    card.append(el('h2',r.name),list);$('table').append(card);
+  });
+}
+get('/api/constituencies').then(n=>n.forEach(x=>$('ac').add(new Option(x,x))));
+$('ac').onchange=e=>show(e.target.value);
+$('loc').onclick=()=>navigator.geolocation.getCurrentPosition(async p=>{
+  const {constituency}=await get(`/api/locate?lat=${p.coords.latitude}&lon=${p.coords.longitude}`);
+  if(!constituency)return say('Your location is outside the loaded map. Choose from the list.');
+  $('ac').value=constituency;show(constituency);
+},()=>say('Location not available. Choose from the list.'));
+$('f').onsubmit=async e=>{
+  e.preventDefault();const text=$('q').value.trim();
+  if(!text)return; if(!$('ac').value)return say('Choose your constituency first.');
+  const v=version;$('q').value='';say(text,'me');history.push({role:'user',content:text});
+  const button=e.target.querySelector('button');button.disabled=true;
+  try{
+    const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({constituency:$('ac').value,messages:history})});
+    const {reply}=await r.json();
+    if(v!==version){button.disabled=false;return}
+    say(reply);
+    if(r.ok)history.push({role:'assistant',content:reply});else history.pop();
+  }catch{if(v===version){history.pop();say('Could not reach the server.')}}
+  button.disabled=false;
+};
+</script></body></html>
